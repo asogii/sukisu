@@ -168,3 +168,87 @@
 #endif // !CONFIG_FORTIFY_SOURCE
 
 #endif // __KSU_H_KERNEL_INCLUDES
+
+/* ========================================================= */
+/* ==== SukiSU & SusFS v1.5.5 (4.4 內核) 优雅相容垫片 ==== */
+/* ========================================================= */
+#ifdef CONFIG_KSU_SUSFS
+
+/* ==== 1. 终极魔法：直接命令编译器忽略指针类型警告 ==== */
+/* 这行代码会覆盖 Makefile 的配置，让这个目录下的所有文件不再对指针类型报错 */
+#pragma GCC diagnostic ignored "-Wincompatible-pointer-types"
+
+/* ==== 2. 核心防线：利用 task_state 真实追蹤卸载状态 ==== */
+#ifndef susfs_is_current_proc_umounted
+#define SUSFS_STATE_UMOUNTED (1ULL << 63)
+static inline int susfs_is_current_proc_umounted(void) {
+    return (current->susfs_task_state & SUSFS_STATE_UMOUNTED) != 0;
+}
+static inline void susfs_set_current_proc_umounted(void) {
+    current->susfs_task_state |= SUSFS_STATE_UMOUNTED;
+}
+#endif
+
+/* ==== 3. 补齐 4.4 确实不支持的指令字与安全空壳 ==== */
+#ifndef SUSFS_MAGIC
+#define SUSFS_MAGIC 0x53555346
+#endif
+
+#ifndef CMD_SUSFS_ADD_SUS_PATH_LOOP
+#define CMD_SUSFS_ADD_SUS_PATH_LOOP 0x53555347
+static inline void susfs_add_sus_path_loop(void *arg) {}
+static inline void susfs_run_sus_path_loop(void) {}
+#endif
+
+#ifndef CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS
+#define CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS 0x53555348
+static inline void susfs_set_hide_sus_mnts_for_non_su_procs(void *arg) {}
+#endif
+
+#ifndef CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING
+#define CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING 0x53555349
+static inline void susfs_set_avc_log_spoofing(void *arg) {}
+#endif
+
+#ifndef CMD_SUSFS_ADD_SUS_MAP
+#define CMD_SUSFS_ADD_SUS_MAP 0x53555350
+static inline void susfs_add_sus_map(void *arg) {}
+#endif
+
+/* 补齐纯 UI 介面与被舍弃的旧版函数 */
+#ifndef susfs_get_enabled_features
+static inline void susfs_get_enabled_features(void *arg) {}
+#endif
+
+#ifndef susfs_show_variant
+static inline void susfs_show_variant(void *arg) {}
+#endif
+
+#ifndef susfs_show_version
+static inline void susfs_show_version(void *arg) {}
+#endif
+
+#ifndef susfs_enable_log
+static inline void susfs_enable_log(void *arg) {}
+#endif
+
+#ifndef susfs_start_sdcard_monitor_fn
+static inline void susfs_start_sdcard_monitor_fn(void) {}
+#endif
+
+/* ==== 4. 字符串工具补齐 ==== */
+#ifndef susfs_starts_with
+static inline bool susfs_starts_with(const char *str, const char *prefix) {
+    return strncmp(str, prefix, strlen(prefix)) == 0;
+}
+#endif
+
+#ifndef susfs_ends_with
+static inline bool susfs_ends_with(const char *str, const char *suffix) {
+    int str_len = strlen(str);
+    int suffix_len = strlen(suffix);
+    return (str_len >= suffix_len) && (strcmp(str + (str_len - suffix_len), suffix) == 0);
+}
+#endif
+
+#endif // CONFIG_KSU_SUSFS

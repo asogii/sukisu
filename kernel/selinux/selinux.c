@@ -295,19 +295,21 @@ u32 susfs_get_sid_from_name(const char *secctx_name)
 }
 
 u32 susfs_get_current_sid(void) {
-    return current_sid();
+    u32 sid = 0;
+    security_task_getsecid(current, &sid);
+    return sid;
 }
 
 bool susfs_is_current_zygote_domain(void) {
-    return unlikely(current_sid() == susfs_zygote_sid);
+    return unlikely(susfs_get_current_sid() == susfs_zygote_sid);
 }
 
 bool susfs_is_current_ksu_domain(void) {
-    return unlikely(current_sid() == susfs_ksu_sid);
+    return unlikely(susfs_get_current_sid() == susfs_ksu_sid);
 }
 
 bool susfs_is_current_init_domain(void) {
-    return unlikely(current_sid() == susfs_init_sid);
+    return unlikely(susfs_get_current_sid() == susfs_init_sid);
 }
 
 void susfs_set_batch_sid(void)

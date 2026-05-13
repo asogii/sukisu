@@ -240,6 +240,10 @@ static inline void susfs_enable_log(void *arg) {}
 static inline void susfs_start_sdcard_monitor_fn(void) {}
 #endif
 
+#ifndef susfs_extra_works
+static inline void susfs_extra_works(struct task_struct *task) {}
+#endif
+
 /* ==== 4. 字符串工具补齐 ==== */
 #ifndef susfs_starts_with
 static inline bool susfs_starts_with(const char *str, const char *prefix) {
